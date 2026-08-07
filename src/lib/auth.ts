@@ -10,7 +10,7 @@ export interface UserPayload {
   email: string;
   username: string;
   name: string;
-  role: 'secretary' | 'lupon_chairman' | 'lupon_member' | 'complainant' | 'respondent';
+  role: 'secretary' | 'complainant' | 'respondent';
 }
 
 export async function hashPassword(password: string): Promise<string> {

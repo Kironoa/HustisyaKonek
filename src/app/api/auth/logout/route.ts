@@ -3,6 +3,6 @@ import { cookies } from 'next/headers';
 
 export async function POST() {
   const cookieStore = await cookies();
-  cookieStore.set('token', '', { httpOnly: true, maxAge: 0, path: '/' });
+  cookieStore.set('token', '', { httpOnly: true, secure: process.env.NODE_ENV === 'production', maxAge: 0, path: '/' });
   return NextResponse.json({ message: 'Logged out' });
 }

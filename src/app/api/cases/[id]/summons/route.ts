@@ -41,13 +41,22 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       respondentPassword = Math.random().toString(36).slice(2, 10);
       const hashedPassword = await bcrypt.hash(respondentPassword, 12);
 
-      let respondentEmail = caseRecord.respondent_contact;
+      const respondentEmail = caseRecord.respondent_contact;
       if (respondentEmail && respondentEmail.includes('@')) {
         const existingResp = await query('SELECT id FROM users WHERE email = ?', [respondentEmail]) as any[];
         if (existingResp.length === 0) {
           await query(
             'INSERT INTO users (email, password, name, role, contact, address) VALUES (?, ?, ?, ?, ?, ?)',
             [respondentEmail, hashedPassword, caseRecord.respondent_name, 'respondent', caseRecord.respondent_contact, caseRecord.respondent_address]
+          );
+        }
+      } else {
+        const respUsername = caseRecord.respondent_name.toLowerCase().replace(/\s+/g, '.');
+        const existingResp = await query('SELECT id FROM users WHERE username = ?', [respUsername]) as any[];
+        if (existingResp.length === 0) {
+          await query(
+            'INSERT INTO users (username, password, name, role, contact, address) VALUES (?, ?, ?, ?, ?, ?)',
+            [respUsername, hashedPassword, caseRecord.respondent_name, 'respondent', caseRecord.respondent_contact, caseRecord.respondent_address]
           );
         }
       }
@@ -57,19 +66,22 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     await query(
       'INSERT INTO summons (case_id, generated_by, respondent_credentials) VALUES (?, ?, ?)',
-      [id, user.id, `Email: ${caseRecord.respondent_contact || 'N/A'}, Password: ${respondentPassword}`]
+      [id, user.id, `Contact: ${caseRecord.respondent_contact || 'N/A'}, Password: ${respondentPassword}`]
     );
 
-    await createAuditLog(user.id, 'GENERATE_SUMMON', `Generated summon for case ${caseRecord.case_number}`);
+    await query("UPDATE cases SET status = 'for_mediation' WHERE id = ? AND status = 'filed'", [id]);
+
+    await createAuditLog(user.id, 'GENERATE_SUMMON', `Generated KP Form No. 9 (Summons) for case ${caseRecord.case_number}`);
 
     return NextResponse.json({
       message: 'Summon generated',
       respondent_password: respondentPassword,
       case_number: caseRecord.case_number,
+      case_title: caseRecord.title,
+      complainant_name: caseRecord.complainant_name,
       respondent_name: caseRecord.respondent_name,
       respondent_address: caseRecord.respondent_address,
       respondent_contact: caseRecord.respondent_contact,
-      hearing_schedule: '',
     });
   } catch (error) {
     return NextResponse.json({ error: 'Failed to generate summon' }, { status: 500 });

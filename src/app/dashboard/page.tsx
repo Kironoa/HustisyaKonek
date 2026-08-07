@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { STATUS_LABELS, STATUS_COLORS, ROLE_LABELS } from '@/lib/types';
 
 interface User {
   id: number;
@@ -13,10 +14,18 @@ interface User {
 interface Stats {
   totalCases: number;
   activeCases: number;
+  forMediation: number;
+  ongoingMediation: number;
+  mediationFailed: number;
+  escalatedToLupon: number;
+  forArbitration: number;
   settledCases: number;
-  escalatedCases: number;
+  repudiated: number;
+  forExecution: number;
+  escalatedToCourt: number;
+  closedCases: number;
   pendingHearings: number;
-  totalComplainants: number;
+  settlementRate: number;
 }
 
 interface Case {
@@ -29,21 +38,11 @@ interface Case {
   filing_date: string;
 }
 
-const statusColors: Record<string, string> = {
-  filed: 'bg-yellow-100 text-yellow-800',
-  under_mediation: 'bg-blue-100 text-blue-800',
-  settled: 'bg-green-100 text-green-800',
-  escalated: 'bg-red-100 text-red-800',
-  closed: 'bg-gray-100 text-gray-800',
-};
-
-const statusLabels: Record<string, string> = {
-  filed: 'Filed',
-  under_mediation: 'Under Mediation',
-  settled: 'Settled',
-  escalated: 'Escalated',
-  closed: 'Closed',
-};
+const caseOrder: string[] = [
+  'filed', 'for_mediation', 'ongoing_mediation', 'mediation_failed',
+  'escalated_to_lupon', 'for_arbitration', 'settled', 'repudiated',
+  'for_execution', 'escalated_to_court', 'closed'
+];
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -74,13 +73,9 @@ export default function DashboardPage() {
     return <div className="text-slate-500">Loading dashboard...</div>;
   }
 
-  const roleLabels: Record<string, string> = {
-    secretary: 'Barangay Secretary',
-    lupon_chairman: 'Lupon Chairman',
-    lupon_member: 'Lupon Member',
-    complainant: 'Complainant',
-    respondent: 'Respondent',
-  };
+  const sortedCases = [...cases].sort(
+    (a, b) => caseOrder.indexOf(a.status) - caseOrder.indexOf(b.status)
+  );
 
   return (
     <div>
@@ -88,7 +83,7 @@ export default function DashboardPage() {
         <h1 className="text-2xl font-bold text-slate-900">
           Welcome, {user.name}
         </h1>
-        <p className="text-slate-500">{roleLabels[user.role] || user.role}</p>
+        <p className="text-slate-500">{ROLE_LABELS[user.role as keyof typeof ROLE_LABELS] || user.role}</p>
       </div>
 
       {/* Stats Grid */}
@@ -102,14 +97,33 @@ export default function DashboardPage() {
           <p className="mt-1 text-3xl font-bold text-blue-600">{stats.activeCases}</p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <p className="text-sm text-slate-500">Settled</p>
-          <p className="mt-1 text-3xl font-bold text-green-600">{stats.settledCases}</p>
+          <p className="text-sm text-slate-500">Settlement Rate</p>
+          <p className="mt-1 text-3xl font-bold text-green-600">{stats.settlementRate}%</p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-5">
           <p className="text-sm text-slate-500">Pending Hearings</p>
           <p className="mt-1 text-3xl font-bold text-amber-600">{stats.pendingHearings}</p>
         </div>
       </div>
+
+      {/* Case Lifecycle Pipeline */}
+      {user.role === 'secretary' && (
+        <div className="mb-8 rounded-xl border border-slate-200 bg-white p-6">
+          <h2 className="mb-4 text-lg font-semibold text-slate-900">Case Lifecycle Pipeline</h2>
+          <div className="flex flex-wrap gap-2">
+            {caseOrder.map((status) => {
+              const count = stats[status as keyof Stats] as number || 0;
+              const label = STATUS_LABELS[status as keyof typeof STATUS_LABELS] || status;
+              const colors = STATUS_COLORS[status as keyof typeof STATUS_COLORS] || 'bg-gray-100 text-gray-800';
+              return (
+                <div key={status} className={`rounded-lg px-3 py-2 text-xs font-medium ${colors}`}>
+                  {label}: <strong>{count}</strong>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Cases List */}
       <div className="rounded-xl border border-slate-200 bg-white">
@@ -129,24 +143,22 @@ export default function DashboardPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {cases.length === 0 ? (
+              {sortedCases.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-6 py-8 text-center text-slate-400">
                     No cases found
                   </td>
                 </tr>
               ) : (
-                cases.map((c) => (
+                sortedCases.map((c) => (
                   <tr
                     key={c.id}
                     className="cursor-pointer transition hover:bg-slate-50"
                     onClick={() => {
-                      const rolePaths: Record<string, string> = {
+                      const paths: Record<string, string> = {
                         secretary: `/dashboard/secretary/cases/${c.id}`,
-                        lupon_chairman: `/dashboard/lupon/cases/${c.id}`,
-                        lupon_member: `/dashboard/lupon/cases/${c.id}`,
                       };
-                      router.push(rolePaths[user.role] || `/dashboard`);
+                      router.push(paths[user.role] || `/dashboard`);
                     }}
                   >
                     <td className="px-6 py-4 font-medium text-slate-900">{c.case_number}</td>
@@ -154,8 +166,8 @@ export default function DashboardPage() {
                     <td className="px-6 py-4 text-slate-600">{c.complainant_name || 'N/A'}</td>
                     <td className="px-6 py-4 text-slate-600">{c.respondent_name}</td>
                     <td className="px-6 py-4">
-                      <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${statusColors[c.status] || ''}`}>
-                        {statusLabels[c.status] || c.status}
+                      <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_COLORS[c.status as keyof typeof STATUS_COLORS] || ''}`}>
+                        {STATUS_LABELS[c.status as keyof typeof STATUS_LABELS] || c.status}
                       </span>
                     </td>
                     <td className="px-6 py-4 text-slate-500">

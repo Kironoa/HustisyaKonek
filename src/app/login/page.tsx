@@ -205,8 +205,8 @@ export default function LoginPage() {
           </p>
           {[
             { label: 'Secretary', user: 'secretary' },
-            { label: 'Chairman', user: 'chairman' },
             { label: 'Complainant', user: 'complainant' },
+            { label: 'Respondent', user: 'respondent' },
           ].map((d) => (
             <button
               key={d.user}

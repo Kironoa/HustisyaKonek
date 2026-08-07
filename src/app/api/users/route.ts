@@ -5,7 +5,7 @@ import { getAuthUser } from '@/lib/auth';
 export async function GET(req: NextRequest) {
   try {
     const user = await getAuthUser();
-    if (!user || !['secretary', 'lupon_chairman'].includes(user.role)) {
+    if (!user || user.role !== 'secretary') {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 

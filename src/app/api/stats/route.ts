@@ -7,58 +7,81 @@ export async function GET() {
     const user = await getAuthUser();
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    let totalCases, activeCases, settledCases, escalatedCases, pendingHearings, totalComplainants;
+    let totalCases, activeCases, forMediation, ongoingMediation, mediationFailed,
+      escalatedToLupon, forArbitration, settledCases, repudiated,
+      forExecution, escalatedToCourt, closedCases, pendingHearings;
 
-    if (user.role === 'complainant') {
-      totalCases = await query('SELECT COUNT(*) as count FROM cases WHERE complainant_id = ?', [user.id]) as any[];
-      activeCases = await query("SELECT COUNT(*) as count FROM cases WHERE complainant_id = ? AND status IN ('filed','under_mediation')", [user.id]) as any[];
-      settledCases = await query("SELECT COUNT(*) as count FROM cases WHERE complainant_id = ? AND status = 'settled'", [user.id]) as any[];
-      escalatedCases = await query("SELECT COUNT(*) as count FROM cases WHERE complainant_id = ? AND status = 'escalated'", [user.id]) as any[];
-      pendingHearings = await query(
-        `SELECT COUNT(*) as count FROM hearings WHERE status = 'scheduled' AND case_id IN (SELECT id FROM cases WHERE complainant_id = ?)`,
-        [user.id]
-      ) as any[];
-      totalComplainants = [{ count: 0 }];
-    } else if (user.role === 'lupon_member') {
-      totalCases = await query(
-        'SELECT COUNT(*) as count FROM case_assignments WHERE lupon_member_id = ?', [user.id]
-      ) as any[];
-      activeCases = await query(
-        "SELECT COUNT(*) as count FROM case_assignments ca JOIN cases c ON ca.case_id = c.id WHERE ca.lupon_member_id = ? AND c.status IN ('filed','under_mediation')",
-        [user.id]
-      ) as any[];
-      settledCases = [{ count: 0 }];
-      escalatedCases = [{ count: 0 }];
-      pendingHearings = await query(
-        `SELECT COUNT(*) as count FROM hearings h
-         JOIN case_assignments ca ON h.case_id = ca.case_id
-         WHERE ca.lupon_member_id = ? AND h.status = 'scheduled'`,
-        [user.id]
-      ) as any[];
-      totalComplainants = [{ count: 0 }];
-    } else if (user.role === 'respondent') {
-      totalCases = await query('SELECT COUNT(*) as count FROM cases WHERE respondent_email = ?', [user.email]) as any[];
-      activeCases = await query("SELECT COUNT(*) as count FROM cases WHERE respondent_email = ? AND status IN ('filed','under_mediation')", [user.email]) as any[];
-      settledCases = await query("SELECT COUNT(*) as count FROM cases WHERE respondent_email = ? AND status = 'settled'", [user.email]) as any[];
-      escalatedCases = [{ count: 0 }];
-      pendingHearings = [{ count: 0 }];
-      totalComplainants = [{ count: 0 }];
-    } else {
-      totalCases = await query('SELECT COUNT(*) as count FROM cases') as any[];
-      activeCases = await query("SELECT COUNT(*) as count FROM cases WHERE status IN ('filed','under_mediation')") as any[];
-      settledCases = await query("SELECT COUNT(*) as count FROM cases WHERE status = 'settled'") as any[];
-      escalatedCases = await query("SELECT COUNT(*) as count FROM cases WHERE status = 'escalated'") as any[];
-      pendingHearings = await query("SELECT COUNT(*) as count FROM hearings WHERE status = 'scheduled'") as any[];
-      totalComplainants = await query("SELECT COUNT(*) as count FROM users WHERE role = 'complainant'") as any[];
-    }
+    const baseWhere = user.role === 'complainant'
+      ? 'WHERE complainant_name = ?'
+      : user.role === 'respondent'
+      ? 'WHERE respondent_name = ?'
+      : '';
+    const baseParams = (user.role === 'complainant' || user.role === 'respondent') ? [user.name] : [];
+
+    totalCases = await query(`SELECT COUNT(*) as count FROM cases ${baseWhere}`, baseParams) as any[];
+    activeCases = await query(
+      `SELECT COUNT(*) as count FROM cases ${baseWhere ? baseWhere + ' AND' : 'WHERE'} status IN ('filed','for_mediation','ongoing_mediation')`,
+      baseParams
+    ) as any[];
+    forMediation = await query(
+      `SELECT COUNT(*) as count FROM cases ${baseWhere ? baseWhere + ' AND' : 'WHERE'} status = 'for_mediation'`, baseParams
+    ) as any[];
+    ongoingMediation = await query(
+      `SELECT COUNT(*) as count FROM cases ${baseWhere ? baseWhere + ' AND' : 'WHERE'} status = 'ongoing_mediation'`, baseParams
+    ) as any[];
+    mediationFailed = await query(
+      `SELECT COUNT(*) as count FROM cases ${baseWhere ? baseWhere + ' AND' : 'WHERE'} status = 'mediation_failed'`, baseParams
+    ) as any[];
+    escalatedToLupon = await query(
+      `SELECT COUNT(*) as count FROM cases ${baseWhere ? baseWhere + ' AND' : 'WHERE'} status = 'escalated_to_lupon'`, baseParams
+    ) as any[];
+    forArbitration = await query(
+      `SELECT COUNT(*) as count FROM cases ${baseWhere ? baseWhere + ' AND' : 'WHERE'} status = 'for_arbitration'`, baseParams
+    ) as any[];
+    settledCases = await query(
+      `SELECT COUNT(*) as count FROM cases ${baseWhere ? baseWhere + ' AND' : 'WHERE'} status = 'settled'`, baseParams
+    ) as any[];
+    repudiated = await query(
+      `SELECT COUNT(*) as count FROM cases ${baseWhere ? baseWhere + ' AND' : 'WHERE'} status = 'repudiated'`, baseParams
+    ) as any[];
+    forExecution = await query(
+      `SELECT COUNT(*) as count FROM cases ${baseWhere ? baseWhere + ' AND' : 'WHERE'} status = 'for_execution'`, baseParams
+    ) as any[];
+    escalatedToCourt = await query(
+      `SELECT COUNT(*) as count FROM cases ${baseWhere ? baseWhere + ' AND' : 'WHERE'} status = 'escalated_to_court'`, baseParams
+    ) as any[];
+    closedCases = await query(
+      `SELECT COUNT(*) as count FROM cases ${baseWhere ? baseWhere + ' AND' : 'WHERE'} status = 'closed'`, baseParams
+    ) as any[];
+    const hearingWhere = user.role === 'complainant'
+      ? 'WHERE h.status = \'scheduled\' AND c.complainant_name = ?'
+      : user.role === 'respondent'
+      ? 'WHERE h.status = \'scheduled\' AND c.respondent_name = ?'
+      : 'WHERE h.status = \'scheduled\'';
+    const hearingParams = (user.role === 'complainant' || user.role === 'respondent') ? [user.name] : [];
+    pendingHearings = await query(
+      `SELECT COUNT(*) as count FROM hearings h JOIN cases c ON h.case_id = c.id ${hearingWhere}`, hearingParams
+    ) as any[];
+
+    const settlementRate = totalCases[0].count > 0
+      ? Math.round((settledCases[0].count / totalCases[0].count) * 100)
+      : 0;
 
     return NextResponse.json({
       totalCases: totalCases[0].count,
       activeCases: activeCases[0].count,
+      forMediation: forMediation[0].count,
+      ongoingMediation: ongoingMediation[0].count,
+      mediationFailed: mediationFailed[0].count,
+      escalatedToLupon: escalatedToLupon[0].count,
+      forArbitration: forArbitration[0].count,
       settledCases: settledCases[0].count,
-      escalatedCases: escalatedCases[0].count,
+      repudiated: repudiated[0].count,
+      forExecution: forExecution[0].count,
+      escalatedToCourt: escalatedToCourt[0].count,
+      closedCases: closedCases[0].count,
       pendingHearings: pendingHearings[0].count,
-      totalComplainants: totalComplainants[0].count,
+      settlementRate,
     });
   } catch (error) {
     return NextResponse.json({ error: 'Failed to fetch stats' }, { status: 500 });

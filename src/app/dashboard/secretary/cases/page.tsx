@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { STATUS_LABELS, STATUS_COLORS, CaseStatus } from '@/lib/types';
 
 interface Case {
   id: number;
@@ -13,21 +14,10 @@ interface Case {
   filing_date: string;
 }
 
-const statusColors: Record<string, string> = {
-  filed: 'bg-yellow-100 text-yellow-800',
-  under_mediation: 'bg-blue-100 text-blue-800',
-  settled: 'bg-green-100 text-green-800',
-  escalated: 'bg-red-100 text-red-800',
-  closed: 'bg-gray-100 text-gray-800',
-};
-
-const statusLabels: Record<string, string> = {
-  filed: 'Filed',
-  under_mediation: 'Under Mediation',
-  settled: 'Settled',
-  escalated: 'Escalated',
-  closed: 'Closed',
-};
+const statusOptions: { value: string; label: string }[] = [
+  { value: '', label: 'All Status' },
+  ...Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label })),
+];
 
 export default function SecretaryCasesPage() {
   const router = useRouter();
@@ -72,12 +62,9 @@ export default function SecretaryCasesPage() {
           onChange={(e) => setStatusFilter(e.target.value)}
           className="rounded-lg border border-slate-300 px-4 py-2 text-sm focus:border-blue-400 focus:outline-none"
         >
-          <option value="">All Status</option>
-          <option value="filed">Filed</option>
-          <option value="under_mediation">Under Mediation</option>
-          <option value="settled">Settled</option>
-          <option value="escalated">Escalated</option>
-          <option value="closed">Closed</option>
+          {statusOptions.map((opt) => (
+            <option key={opt.value} value={opt.value}>{opt.label}</option>
+          ))}
         </select>
         <button onClick={loadCases} className="rounded-lg bg-slate-100 px-4 py-2 text-sm text-slate-600 hover:bg-slate-200">
           Search
@@ -110,8 +97,8 @@ export default function SecretaryCasesPage() {
                     <td className="px-6 py-4 text-slate-600">{c.complainant_name || 'Walk-in'}</td>
                     <td className="px-6 py-4 text-slate-600">{c.respondent_name}</td>
                     <td className="px-6 py-4">
-                      <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${statusColors[c.status] || ''}`}>
-                        {statusLabels[c.status] || c.status}
+                      <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_COLORS[c.status as keyof typeof STATUS_COLORS] || ''}`}>
+                        {STATUS_LABELS[c.status as keyof typeof STATUS_LABELS] || c.status}
                       </span>
                     </td>
                     <td className="px-6 py-4 text-slate-500">{new Date(c.filing_date).toLocaleDateString()}</td>

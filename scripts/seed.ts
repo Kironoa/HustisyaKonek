@@ -11,10 +11,13 @@ async function seed() {
 
   const hash = await bcrypt.hash('password123', 12);
 
+  await conn.query(`DELETE FROM sms_log`);
+  await conn.query(`DELETE FROM kp_forms`);
   await conn.query(`DELETE FROM audit_logs`);
   await conn.query(`DELETE FROM notifications`);
   await conn.query(`DELETE FROM attendance`);
   await conn.query(`DELETE FROM summons`);
+  await conn.query(`DELETE FROM notices`);
   await conn.query(`DELETE FROM filing_reports`);
   await conn.query(`DELETE FROM case_assignments`);
   await conn.query(`DELETE FROM hearings`);
@@ -23,18 +26,14 @@ async function seed() {
 
   await conn.query(
     `INSERT INTO users (email, username, password, name, role, contact, address) VALUES
-     ('secretary@hustisyakonek.com', 'secretary', ?, 'Maria Santos', 'secretary', '09171234567', 'Barangay Hall, Napolan, Pagadian City'),
-     ('chairman@hustisyakonek.com', 'chairman', ?, 'Roberto Reyes', 'lupon_chairman', '09171234568', 'Purok 1, Napolan, Pagadian City'),
-     ('member1@hustisyakonek.com', 'member1', ?, 'Elena Cruz', 'lupon_member', '09171234569', 'Purok 2, Napolan, Pagadian City'),
-     ('member2@hustisyakonek.com', 'member2', ?, 'Pedro Dimagiba', 'lupon_member', '09171234570', 'Purok 3, Napolan, Pagadian City'),
-     ('member3@hustisyakonek.com', 'member3', ?, 'Luisa Gonzales', 'lupon_member', '09171234571', 'Purok 4, Napolan, Pagadian City'),
-     ('complainant@hustisyakonek.com', 'complainant', ?, 'Juan dela Cruz', 'complainant', '09171234572', 'Purok 5, Napolan, Pagadian City'),
-     ('respondent@hustisyakonek.com', 'respondent', ?, 'Maria Clara', 'respondent', '09171234573', 'Purok 6, Napolan, Pagadian City')`,
-    [hash, hash, hash, hash, hash, hash, hash]
+     (?, 'secretary', ?, 'Maria Santos', 'secretary', '09171234567', 'Barangay Hall, Napolan, Pagadian City'),
+     (?, 'complainant', ?, 'Juan dela Cruz', 'complainant', '09171234572', 'Purok 5, Napolan, Pagadian City'),
+     (?, 'respondent', ?, 'Maria Clara', 'respondent', '09171234573', 'Purok 6, Napolan, Pagadian City')`,
+    ['secretary@hustisyakonek.com', hash, 'complainant@hustisyakonek.com', hash, 'respondent@hustisyakonek.com', hash]
   );
 
   console.log('Seed data inserted successfully!');
-  console.log('All accounts have password: password123');
+  console.log('Accounts: secretary / complainant / respondent (password: password123)');
   await conn.end();
 }
 

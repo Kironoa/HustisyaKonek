@@ -21,8 +21,6 @@ interface Notification {
 
 const roleLabels: Record<string, string> = {
   secretary: 'Barangay Secretary',
-  lupon_chairman: 'Lupon Chairman',
-  lupon_member: 'Lupon Member',
   complainant: 'Complainant',
   respondent: 'Respondent',
 };
@@ -34,18 +32,13 @@ const navItems: Record<string, { label: string; href: string }[]> = {
     { label: 'New Case', href: '/dashboard/secretary/cases/new' },
     { label: 'Reports', href: '/dashboard/secretary/reports' },
   ],
-  lupon_chairman: [
-    { label: 'Dashboard', href: '/dashboard' },
-  ],
-  lupon_member: [
-    { label: 'Dashboard', href: '/dashboard' },
-  ],
   complainant: [
     { label: 'Dashboard', href: '/dashboard' },
-    { label: 'File Complaint', href: '/dashboard/complainant/new-complaint' },
+    { label: 'My Cases', href: '/dashboard/complainant' },
   ],
   respondent: [
     { label: 'Dashboard', href: '/dashboard' },
+    { label: 'My Case', href: '/dashboard/respondent' },
   ],
 };
 
@@ -147,10 +140,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </nav>
         <div className="absolute bottom-0 left-0 right-0 border-t border-slate-200 p-4">
           <Link
-            href="/"
+            href="/login"
             className="block rounded-lg px-4 py-2 text-sm text-slate-500 hover:bg-slate-100"
           >
-            &larr; Back to Home
+            &larr; Back to Login
           </Link>
         </div>
       </aside>

@@ -9,11 +9,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 
     const { id } = await params;
     const attendance = await query(
-      `SELECT a.*, u.name as user_name
-       FROM attendance a
-       JOIN users u ON a.user_id = u.id
-       WHERE a.hearing_id IN (SELECT id FROM hearings WHERE case_id = ?)
-       ORDER BY a.hearing_id, a.role`,
+      `SELECT * FROM attendance WHERE hearing_id IN (SELECT id FROM hearings WHERE case_id = ?) ORDER BY hearing_id, role`,
       [id]
     );
     return NextResponse.json({ attendance });
@@ -34,16 +30,16 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     for (const record of records) {
       const existing = await query(
-        'SELECT id FROM attendance WHERE hearing_id = ? AND user_id = ?',
-        [hearing_id, record.user_id]
+        'SELECT id FROM attendance WHERE hearing_id = ? AND person_name = ?',
+        [hearing_id, record.person_name]
       ) as any[];
 
       if (existing.length > 0) {
         await query('UPDATE attendance SET attended = ? WHERE id = ?', [record.attended ? 1 : 0, existing[0].id]);
       } else {
         await query(
-          'INSERT INTO attendance (hearing_id, user_id, role, attended) VALUES (?, ?, ?, ?)',
-          [hearing_id, record.user_id, record.role, record.attended ? 1 : 0]
+          'INSERT INTO attendance (hearing_id, person_name, role, attended) VALUES (?, ?, ?, ?)',
+          [hearing_id, record.person_name, record.role, record.attended ? 1 : 0]
         );
       }
     }

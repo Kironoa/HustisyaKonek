@@ -12,7 +12,6 @@ interface CaseDetail {
   respondent_name: string;
   respondent_address: string | null;
   status: string;
-  lupon_chairman_name: string | null;
   filing_date: string;
   remarks: string | null;
 }
@@ -27,8 +26,7 @@ interface Hearing {
 
 interface Assignment {
   id: number;
-  lupon_member_id: number;
-  member_name: string;
+  lupon_member_name: string;
   role: string;
 }
 
@@ -42,12 +40,19 @@ interface Attendance {
 }
 
 const statusLabels: Record<string, string> = {
-  filed: 'Filed', under_mediation: 'Under Mediation', settled: 'Settled', escalated: 'Escalated', closed: 'Closed',
+  filed: 'Filed', for_mediation: 'For Mediation', ongoing_mediation: 'Ongoing Mediation',
+  mediation_failed: 'Mediation Failed', escalated_to_lupon: 'Escalated to Lupon',
+  for_arbitration: 'For Arbitration', settled: 'Settled', repudiated: 'Repudiated',
+  for_execution: 'For Execution', escalated_to_court: 'Escalated to Court', closed: 'Closed',
 };
 
 const statusColors: Record<string, string> = {
-  filed: 'bg-yellow-100 text-yellow-800', under_mediation: 'bg-blue-100 text-blue-800',
-  settled: 'bg-green-100 text-green-800', escalated: 'bg-red-100 text-red-800', closed: 'bg-gray-100 text-gray-800',
+  filed: 'bg-yellow-100 text-yellow-800', for_mediation: 'bg-blue-100 text-blue-800',
+  ongoing_mediation: 'bg-indigo-100 text-indigo-800', mediation_failed: 'bg-orange-100 text-orange-800',
+  escalated_to_lupon: 'bg-purple-100 text-purple-800', for_arbitration: 'bg-teal-100 text-teal-800',
+  settled: 'bg-green-100 text-green-800', repudiated: 'bg-red-100 text-red-800',
+  for_execution: 'bg-rose-100 text-rose-800', escalated_to_court: 'bg-pink-100 text-pink-800',
+  closed: 'bg-gray-100 text-gray-800',
 };
 
 export default function LuponCaseDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -98,10 +103,10 @@ export default function LuponCaseDetailPage({ params }: { params: Promise<{ id: 
           </div>
         </div>
         {caseData.description && <p className="mt-3 text-sm text-slate-600">{caseData.description}</p>}
-        {caseData.lupon_chairman_name && (
+        {caseData.remarks && (
           <div className="mt-4 rounded-lg bg-blue-50 p-3">
-            <p className="text-xs text-blue-500">Lupon Chairman</p>
-            <p className="text-sm font-medium text-blue-800">{caseData.lupon_chairman_name}</p>
+            <p className="text-xs text-blue-500">Remarks</p>
+            <p className="text-sm font-medium text-blue-800">{caseData.remarks}</p>
           </div>
         )}
       </div>
@@ -116,7 +121,7 @@ export default function LuponCaseDetailPage({ params }: { params: Promise<{ id: 
               <thead><tr className="text-xs text-slate-500"><th className="py-2 text-left font-medium">Name</th><th className="py-2 text-left font-medium">Role</th></tr></thead>
               <tbody className="divide-y divide-slate-100">
                 {assignments.map(a => (
-                  <tr key={a.id}><td className="py-2 text-slate-900">{a.member_name}</td><td className="py-2 capitalize text-slate-600">{a.role}</td></tr>
+                  <tr key={a.id}><td className="py-2 text-slate-900">{a.lupon_member_name}</td><td className="py-2 capitalize text-slate-600">{a.role === 'pangkat' ? 'Pangkat Tagapagkasundo' : 'Lupon Member'}</td></tr>
                 ))}
               </tbody>
             </table>
